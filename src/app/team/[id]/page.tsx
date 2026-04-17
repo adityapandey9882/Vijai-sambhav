@@ -112,8 +112,8 @@ export default function TeamMemberPage() {
           </Link>
 
           <div className="flex flex-col items-center gap-6 text-center lg:flex-row lg:items-start lg:gap-8 lg:text-left">
-            <div className="relative h-44 w-44 overflow-hidden rounded-xl border-4 border-white/10 bg-white shadow-2xl sm:h-56 sm:w-56 lg:h-80 lg:w-80">
-              <Image src={member.image} alt={member.name} fill className="object-cover object-top" />
+            <div className="relative h-44 w-44 overflow-hidden rounded-xl border-4 border-white/10 bg-[#edf2f2] shadow-2xl sm:h-56 sm:w-56 lg:h-80 lg:w-80">
+              <Image src={member.image} alt={member.name} fill className="object-cover object-top mix-blend-multiply" />
             </div>
 
             <div className="max-w-2xl flex-1">

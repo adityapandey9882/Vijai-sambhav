@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import { Eye, EyeOff, Pencil, Trash2, Upload } from "lucide-react";
+import AdminActionMenu from "@/components/admin/AdminActionMenu";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import {
   AdminButton,
@@ -14,6 +15,7 @@ import {
 } from "@/components/admin/AdminCard";
 import AdminNotice from "@/components/admin/AdminNotice";
 import GalleryLightbox from "@/components/cms/GalleryLightbox";
+import { useCompactAdminLayout } from "@/hooks/useCompactAdminLayout";
 import { useWork } from "@/hooks/useCmsContent";
 import type { WorkItem } from "@/types/cms";
 import { fileToDataUrl, isImageFile } from "@/utils/imageUpload";
@@ -50,6 +52,7 @@ export default function AdminOurWorkPage() {
   const categoryFormRef = useRef<HTMLDivElement | null>(null);
   const itemImageInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const itemFormRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const isCompactLayout = useCompactAdminLayout();
 
   function getItemForm(categoryId: string) {
     return itemForms[categoryId] ?? emptyItemForm;
@@ -414,54 +417,88 @@ export default function AdminOurWorkPage() {
                     {category.description}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <AdminButton
-                    type="button"
-                    onClick={() => openItemForm(category.id)}
-                    className="w-full sm:w-auto"
-                  >
-                    {openItemFormCategoryIds[category.id] && !categoryForm.editingItemId
-                      ? "Close Form"
-                      : "Add Item"}
-                  </AdminButton>
-                  <AdminButton
-                    type="button"
-                    variant={category.isActive ? "secondary" : "primary"}
-                    onClick={() => toggleCategoryStatus(category.id, category.isActive)}
-                    className="w-full sm:w-auto"
-                  >
-                    {category.isActive ? (
+                {isCompactLayout ? (
+                  <AdminActionMenu
+                    items={[
+                      {
+                        label:
+                          openItemFormCategoryIds[category.id] && !categoryForm.editingItemId
+                            ? "Close Form"
+                            : "Add Item",
+                        icon: <Pencil className="h-4 w-4" />,
+                        onSelect: () => openItemForm(category.id),
+                      },
+                      {
+                        label: category.isActive ? "Set Inactive" : "Set Active",
+                        icon: category.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />,
+                        onSelect: () => toggleCategoryStatus(category.id, category.isActive),
+                      },
+                      {
+                        label:
+                          editingCategoryId === category.id && isCategoryFormOpen
+                            ? "Close Edit"
+                            : "Edit Category",
+                        icon: <Pencil className="h-4 w-4" />,
+                        onSelect: () => handleStartEditCategory(category),
+                      },
+                      {
+                        label: "Delete Category",
+                        icon: <Trash2 className="h-4 w-4" />,
+                        onSelect: () => handleDeleteCategory(category.id),
+                        tone: "danger",
+                      },
+                    ]}
+                  />
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <AdminButton
+                      type="button"
+                      onClick={() => openItemForm(category.id)}
+                      className="w-full sm:w-auto"
+                    >
+                      {openItemFormCategoryIds[category.id] && !categoryForm.editingItemId
+                        ? "Close Form"
+                        : "Add Item"}
+                    </AdminButton>
+                    <AdminButton
+                      type="button"
+                      variant={category.isActive ? "secondary" : "primary"}
+                      onClick={() => toggleCategoryStatus(category.id, category.isActive)}
+                      className="w-full sm:w-auto"
+                    >
+                      {category.isActive ? (
+                        <span className="inline-flex items-center gap-2">
+                          <EyeOff className="h-4 w-4" />
+                          Set Inactive
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-2">
+                          <Eye className="h-4 w-4" />
+                          Set Active
+                        </span>
+                      )}
+                    </AdminButton>
+                    <AdminButton
+                      type="button"
+                      variant="secondary"
+                      onClick={() => handleStartEditCategory(category)}
+                      className="w-full sm:w-auto"
+                    >
                       <span className="inline-flex items-center gap-2">
-                        <EyeOff className="h-4 w-4" />
-                        Set Inactive
+                        <Pencil className="h-4 w-4" />
+                        {editingCategoryId === category.id && isCategoryFormOpen ? "Close Edit" : "Edit Category"}
                       </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-2">
-                        <Eye className="h-4 w-4" />
-                        Set Active
-                      </span>
-                    )}
-                  </AdminButton>
-                  <AdminButton
-                    type="button"
-                    variant="secondary"
-                    onClick={() => handleStartEditCategory(category)}
-                    className="w-full sm:w-auto"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Pencil className="h-4 w-4" />
-                      {editingCategoryId === category.id && isCategoryFormOpen ? "Close Edit" : "Edit Category"}
-                    </span>
-                  </AdminButton>
-                  <AdminButton
-                    type="button"
-                    variant="danger"
-                    onClick={() => handleDeleteCategory(category.id)}
-                    className="w-full sm:w-auto"
-                  >
-                    Delete Category
-                  </AdminButton>
-                </div>
+                    </AdminButton>
+                    <AdminButton
+                      type="button"
+                      variant="danger"
+                      onClick={() => handleDeleteCategory(category.id)}
+                      className="w-full sm:w-auto"
+                    >
+                      Delete Category
+                    </AdminButton>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -492,47 +529,74 @@ export default function AdminOurWorkPage() {
                         <p className="text-sm text-slate-500">{item.description}</p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <AdminButton
-                        type="button"
-                        variant={item.isActive ? "secondary" : "primary"}
-                        onClick={() => toggleItemStatus(category.id, item)}
-                        className="w-full sm:w-auto"
-                      >
-                        {item.isActive ? (
+                    {isCompactLayout ? (
+                      <AdminActionMenu
+                        items={[
+                          {
+                            label: item.isActive ? "Set Inactive" : "Set Active",
+                            icon: item.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />,
+                            onSelect: () => toggleItemStatus(category.id, item),
+                          },
+                          {
+                            label:
+                              categoryForm.editingItemId === item.id &&
+                              openItemFormCategoryIds[category.id]
+                                ? "Close Edit"
+                                : "Edit Item",
+                            icon: <Pencil className="h-4 w-4" />,
+                            onSelect: () => handleStartEditItem(category.id, item),
+                          },
+                          {
+                            label: "Delete Item",
+                            icon: <Trash2 className="h-4 w-4" />,
+                            onSelect: () => handleDeleteItem(category.id, item.id),
+                            tone: "danger",
+                          },
+                        ]}
+                      />
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <AdminButton
+                          type="button"
+                          variant={item.isActive ? "secondary" : "primary"}
+                          onClick={() => toggleItemStatus(category.id, item)}
+                          className="w-full sm:w-auto"
+                        >
+                          {item.isActive ? (
+                            <span className="inline-flex items-center gap-2">
+                              <EyeOff className="h-4 w-4" />
+                              Set Inactive
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-2">
+                              <Eye className="h-4 w-4" />
+                              Set Active
+                            </span>
+                          )}
+                        </AdminButton>
+                        <AdminButton
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleStartEditItem(category.id, item)}
+                          className="w-full sm:w-auto"
+                        >
                           <span className="inline-flex items-center gap-2">
-                            <EyeOff className="h-4 w-4" />
-                            Set Inactive
+                            <Pencil className="h-4 w-4" />
+                            {categoryForm.editingItemId === item.id && openItemFormCategoryIds[category.id]
+                              ? "Close Edit"
+                              : "Edit Item"}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-2">
-                            <Eye className="h-4 w-4" />
-                            Set Active
-                          </span>
-                        )}
-                      </AdminButton>
-                      <AdminButton
-                        type="button"
-                        variant="secondary"
-                        onClick={() => handleStartEditItem(category.id, item)}
-                        className="w-full sm:w-auto"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <Pencil className="h-4 w-4" />
-                          {categoryForm.editingItemId === item.id && openItemFormCategoryIds[category.id]
-                            ? "Close Edit"
-                            : "Edit Item"}
-                        </span>
-                      </AdminButton>
-                      <AdminButton
-                        type="button"
-                        variant="danger"
-                        onClick={() => handleDeleteItem(category.id, item.id)}
-                        className="w-full sm:w-auto"
-                      >
-                        Delete Item
-                      </AdminButton>
-                    </div>
+                        </AdminButton>
+                        <AdminButton
+                          type="button"
+                          variant="danger"
+                          onClick={() => handleDeleteItem(category.id, item.id)}
+                          className="w-full sm:w-auto"
+                        >
+                          Delete Item
+                        </AdminButton>
+                      </div>
+                    )}
                   </div>
                 )) : (
                   <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">

@@ -12,6 +12,7 @@ import {
   GripVertical
 } from "lucide-react";
 import { Reorder } from "framer-motion";
+import AdminActionMenu from "@/components/admin/AdminActionMenu";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import {
   AdminButton,
@@ -24,6 +25,8 @@ import {
 import AdminNotice from "@/components/admin/AdminNotice";
 import GalleryLightbox from "@/components/cms/GalleryLightbox";
 import { useBlogs } from "@/hooks/useBlogs";
+import { useCompactAdminLayout } from "@/hooks/useCompactAdminLayout";
+import { useLongPressActivation } from "@/hooks/useLongPressActivation";
 import type { Blog } from "@/types/cms";
 import { formatDisplayDate } from "@/utils/cms";
 import { fileToDataUrl, isImageFile } from "@/utils/imageUpload";
@@ -50,6 +53,15 @@ export default function AdminBlogPage() {
   const formRef = useRef<HTMLDivElement | null>(null);
 
   const blogs = useMemo(() => [...allBlogs], [allBlogs]);
+  const isCompactLayout = useCompactAdminLayout();
+  const {
+    activeId: armedBlogId,
+    setActiveId: setArmedBlogId,
+    bind: bindLongPress,
+  } = useLongPressActivation({
+    enabled: isCompactLayout,
+    durationMs: 3000,
+  });
 
   function resetForm() {
     setForm(emptyBlog);
@@ -224,12 +236,19 @@ export default function AdminBlogPage() {
                 <Reorder.Item 
                   key={blog.id} 
                   value={blog} 
-                  className="admin-record-card p-4 relative group cursor-grab active:cursor-grabbing bg-white shadow-sm hover:shadow-md transition-shadow"
+                  dragListener={!isCompactLayout || armedBlogId === blog.id}
+                  onDragEnd={() => setArmedBlogId(null)}
+                  {...bindLongPress(blog.id)}
+                  className={`admin-record-card p-4 relative group bg-white shadow-sm hover:shadow-md transition-shadow ${
+                    !isCompactLayout ? "cursor-grab active:cursor-grabbing" : ""
+                  } ${isCompactLayout && armedBlogId === blog.id ? "ring-2 ring-primary/20" : ""}`}
                 >
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-primary transition-colors cursor-grab active:cursor-grabbing z-10 bg-white/80 p-1 rounded-md mb-8">
-                    <GripVertical className="h-5 w-5" />
-                  </div>
-                  <div className="grid gap-4 lg:grid-cols-[10rem_1fr] pl-8">
+                  {!isCompactLayout ? (
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-primary transition-colors cursor-grab active:cursor-grabbing z-10 bg-white/80 p-1 rounded-md mb-8">
+                      <GripVertical className="h-5 w-5" />
+                    </div>
+                  ) : null}
+                  <div className={`grid gap-4 lg:grid-cols-[10rem_1fr] ${isCompactLayout ? "" : "pl-8"}`}>
                     <div className="admin-image-frame" onPointerDownCapture={(event) => event.stopPropagation()}>
                       <button
                         type="button"
@@ -243,6 +262,33 @@ export default function AdminBlogPage() {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <h3 className="text-lg font-black leading-snug text-slate-900">{blog.title}</h3>
+                        {isCompactLayout ? (
+                          <AdminActionMenu
+                            items={[
+                              {
+                                label: blog.isActive ? "Set Inactive" : "Set Active",
+                                icon: blog.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />,
+                                onSelect: () => toggleBlogActive(blog),
+                              },
+                              {
+                                label: editingId === blog.id && isFormOpen ? "Close Edit" : "Edit",
+                                icon: <Pencil className="h-4 w-4" />,
+                                onSelect: () => loadBlogForEdit(blog),
+                              },
+                              {
+                                label: "Copy",
+                                icon: <Copy className="h-4 w-4" />,
+                                onSelect: () => duplicateBlog(blog),
+                              },
+                              {
+                                label: "Delete",
+                                icon: <Trash2 className="h-4 w-4" />,
+                                onSelect: () => handleDelete(blog.id),
+                                tone: "danger",
+                              },
+                            ]}
+                          />
+                        ) : null}
                       </div>
 
                       <p className="text-sm text-slate-600 line-clamp-2">{blog.shortDescription}</p>
@@ -261,40 +307,42 @@ export default function AdminBlogPage() {
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap gap-2 relative z-10" onPointerDownCapture={(e) => e.stopPropagation()}>
-                          <AdminButton
-                            type="button"
-                            variant={blog.isActive ? "secondary" : "primary"}
-                            onClick={() => toggleBlogActive(blog)}
-                          >
-                            {blog.isActive ? <EyeOff className="h-4 w-4 inline mr-1" /> : <Eye className="h-4 w-4 inline mr-1" />}
-                            {blog.isActive ? "Set Inactive" : "Set Active"}
-                          </AdminButton>
-                          <AdminButton
-                            type="button"
-                            variant="secondary"
-                            onClick={() => loadBlogForEdit(blog)}
-                          >
-                            <Pencil className="h-4 w-4 inline mr-1" />
-                            {editingId === blog.id && isFormOpen ? "Close Edit" : "Edit"}
-                          </AdminButton>
-                          <AdminButton
-                            type="button"
-                            variant="secondary"
-                            onClick={() => duplicateBlog(blog)}
-                          >
-                            <Copy className="h-4 w-4 inline mr-1" />
-                            Copy
-                          </AdminButton>
-                          <AdminButton
-                            type="button"
-                            variant="danger"
-                            onClick={() => handleDelete(blog.id)}
-                          >
-                            <Trash2 className="h-4 w-4 inline mr-1" />
-                            Delete
-                          </AdminButton>
-                        </div>
+                        {!isCompactLayout ? (
+                          <div className="flex flex-wrap gap-2 relative z-10" onPointerDownCapture={(e) => e.stopPropagation()}>
+                            <AdminButton
+                              type="button"
+                              variant={blog.isActive ? "secondary" : "primary"}
+                              onClick={() => toggleBlogActive(blog)}
+                            >
+                              {blog.isActive ? <EyeOff className="h-4 w-4 inline mr-1" /> : <Eye className="h-4 w-4 inline mr-1" />}
+                              {blog.isActive ? "Set Inactive" : "Set Active"}
+                            </AdminButton>
+                            <AdminButton
+                              type="button"
+                              variant="secondary"
+                              onClick={() => loadBlogForEdit(blog)}
+                            >
+                              <Pencil className="h-4 w-4 inline mr-1" />
+                              {editingId === blog.id && isFormOpen ? "Close Edit" : "Edit"}
+                            </AdminButton>
+                            <AdminButton
+                              type="button"
+                              variant="secondary"
+                              onClick={() => duplicateBlog(blog)}
+                            >
+                              <Copy className="h-4 w-4 inline mr-1" />
+                              Copy
+                            </AdminButton>
+                            <AdminButton
+                              type="button"
+                              variant="danger"
+                              onClick={() => handleDelete(blog.id)}
+                            >
+                              <Trash2 className="h-4 w-4 inline mr-1" />
+                              Delete
+                            </AdminButton>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </div>

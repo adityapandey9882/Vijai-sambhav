@@ -10,8 +10,9 @@ import PublicBackToTop from "@/components/cms/PublicBackToTop";
 export default function PublicChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith("/admin");
+  const isAuthRoute = pathname === "/login";
 
-  if (isAdminRoute) {
+  if (isAdminRoute || isAuthRoute) {
     return <>{children}</>;
   }
 

@@ -58,13 +58,13 @@ export default function Team() {
               key={idx} 
               className="group flex h-full w-full max-w-[24rem] flex-col overflow-hidden rounded-xl border border-slate-100 bg-white shadow-premium transition-all duration-300 hover:shadow-premium-hover hover:-translate-y-1.5"
             >
-              <div className="relative h-64 w-full overflow-hidden bg-white">
+              <div className="relative h-64 w-full overflow-hidden bg-[#edf2f2]">
                 <Image
                   src={member.image}
                   alt={member.name}
                   fill
                   sizes="(min-width: 640px) 24rem, 100vw"
-                  className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                  className="object-cover object-top mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
               </div>

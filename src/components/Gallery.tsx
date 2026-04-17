@@ -24,7 +24,7 @@ const itemVariant = {
 export default function Gallery() {
   const { homepage } = useHomepageContent();
   const { gallery } = useGallery();
-  const [activeImage, setActiveImage] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
 
   const preview = homepage.galleryPreviewIds
@@ -73,12 +73,12 @@ export default function Gallery() {
               viewport={{ once: true, margin: "-50px" }}
               className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3"
             >
-              {visibleItems.map((item) => (
+              {visibleItems.map((item, index) => (
                 <motion.button
                   variants={itemVariant}
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveImage(item.image)}
+                  onClick={() => setActiveIndex(safePage * pageSize + index)}
                   className="group overflow-hidden rounded-xl bg-slate-50 text-left shadow-sm hover:shadow-premium-hover transition-all duration-300"
                 >
                   <div className="relative aspect-[4/3] w-full">
@@ -125,7 +125,13 @@ export default function Gallery() {
         )}
       </div>
 
-      <GalleryLightbox image={activeImage} onClose={() => setActiveImage(null)} />
+      <GalleryLightbox
+        image={activeIndex !== null ? items[activeIndex]?.image ?? null : null}
+        images={items.map((item) => item.image)}
+        index={activeIndex}
+        onIndexChange={setActiveIndex}
+        onClose={() => setActiveIndex(null)}
+      />
     </section>
   );
 }

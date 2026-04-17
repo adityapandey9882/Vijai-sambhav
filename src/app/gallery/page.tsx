@@ -8,7 +8,7 @@ import { useGallery } from "@/hooks/useGallery";
 
 export default function GalleryPage() {
   const { gallery } = useGallery();
-  const [activeImage, setActiveImage] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   return (
     <div className="pt-[72px]">
@@ -40,11 +40,11 @@ export default function GalleryPage() {
       <section className="bg-white py-10 sm:py-12">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {gallery.map((image) => (
+            {gallery.map((image, index) => (
               <button
                 key={image.id}
                 type="button"
-                onClick={() => setActiveImage(image.image)}
+                onClick={() => setActiveIndex(index)}
                 className="relative h-64 overflow-hidden rounded-xl sm:h-72 lg:h-80"
               >
                 <Image
@@ -61,7 +61,13 @@ export default function GalleryPage() {
         </div>
       </section>
 
-      <GalleryLightbox image={activeImage} onClose={() => setActiveImage(null)} />
+      <GalleryLightbox
+        image={activeIndex !== null ? gallery[activeIndex]?.image ?? null : null}
+        images={gallery.map((item) => item.image)}
+        index={activeIndex}
+        onIndexChange={setActiveIndex}
+        onClose={() => setActiveIndex(null)}
+      />
       <CTA />
     </div>
   );

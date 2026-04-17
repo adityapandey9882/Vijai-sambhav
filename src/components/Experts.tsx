@@ -92,13 +92,13 @@ export default function Experts() {
 
     return (
       <article key={expert.id} className={cardClass}>
-        <div className="relative aspect-[4/3] overflow-hidden bg-white">
+        <div className="relative aspect-[4/3] overflow-hidden bg-[#edf2f2]">
           <Image
             src={expert.image}
             alt={expert.name}
             fill
             sizes="(min-width: 1536px) 340px, (min-width: 1280px) 320px, (min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"
-            className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
+            className="object-cover object-top mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
           />
         </div>
         <div className="flex flex-1 flex-col p-5 sm:p-6">

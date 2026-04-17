@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ChangeEvent, FormEvent, useRef, useState } from "react";
-import { Eye, EyeOff, Trash2, Upload, GripVertical } from "lucide-react";
+import { Eye, EyeOff, GripVertical, Pencil, Trash2, Upload } from "lucide-react";
 import { useTeam } from "@/hooks/useTeam";
 import { Reorder } from "framer-motion";
 import {
@@ -12,11 +12,14 @@ import {
   AdminInput,
   AdminTextarea,
 } from "@/components/admin/AdminCard";
+import AdminActionMenu from "@/components/admin/AdminActionMenu";
 import AdminNotice from "@/components/admin/AdminNotice";
+import { useCompactAdminLayout } from "@/hooks/useCompactAdminLayout";
 import { fileToDataUrl, isImageFile } from "@/utils/imageUpload";
 import { getStorageErrorMessage } from "@/utils/localStorage";
 import type { TeamMember } from "@/types/cms";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { useLongPressActivation } from "@/hooks/useLongPressActivation";
 
 const emptyExpert: Omit<TeamMember, "id"> = {
   name: "",
@@ -38,6 +41,15 @@ export default function ExpertsManager() {
   const formRef = useRef<HTMLDivElement | null>(null);
 
   const activeCount = team.filter((member) => member.isActive).length;
+  const isCompactLayout = useCompactAdminLayout();
+  const {
+    activeId: armedMemberId,
+    setActiveId: setArmedMemberId,
+    bind: bindLongPress,
+  } = useLongPressActivation({
+    enabled: isCompactLayout,
+    durationMs: 3000,
+  });
   useLockBodyScroll(Boolean(activePreviewImage));
 
   async function handleExpertImageUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -102,6 +114,51 @@ export default function ExpertsManager() {
     }
   }
 
+  function toggleMemberActive(member: TeamMember) {
+    try {
+      updateMember(member.id, { isActive: !member.isActive });
+      setSuccess(member.isActive ? "Expert hidden from site." : "Expert made visible.");
+      setError(null);
+    } catch (storageError) {
+      setError(getStorageErrorMessage(storageError));
+      setSuccess(null);
+    }
+  }
+
+  function handleStartEditMember(member: TeamMember) {
+    if (editingId === member.id && isFormOpen) {
+      resetExpertForm();
+      return;
+    }
+
+    setEditingId(member.id);
+    setIsFormOpen(true);
+    setExpertForm({
+      name: member.name,
+      role: member.role,
+      bio: member.bio,
+      image: member.image,
+      isActive: member.isActive,
+    });
+    setError(null);
+    setSuccess(null);
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+  }
+
+  function handleDeleteMember(memberId: string) {
+    try {
+      deleteMember(memberId);
+      if (editingId === memberId) {
+        resetExpertForm();
+      }
+      setSuccess("Expert deleted.");
+      setError(null);
+    } catch (storageError) {
+      setError(getStorageErrorMessage(storageError));
+      setSuccess(null);
+    }
+  }
+
   return (
     <div id="experts" className="space-y-6">
       <AdminNotice message={success} tone="success" />
@@ -149,117 +206,127 @@ export default function ExpertsManager() {
               <Reorder.Item
                 key={member.id}
                 value={member}
-                className="admin-record-card p-4 relative group cursor-grab active:cursor-grabbing bg-white shadow-sm hover:shadow-md transition-shadow"
+                dragListener={!isCompactLayout || armedMemberId === member.id}
+                onDragEnd={() => setArmedMemberId(null)}
+                {...bindLongPress(member.id)}
+                className={`admin-record-card p-4 relative group bg-white shadow-sm hover:shadow-md transition-shadow ${
+                  !isCompactLayout ? "cursor-grab active:cursor-grabbing" : ""
+                } ${isCompactLayout && armedMemberId === member.id ? "ring-2 ring-primary/20" : ""}`}
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 pl-8 sm:pl-10">
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-primary transition-colors cursor-grab active:cursor-grabbing">
-                    <GripVertical className="h-5 w-5" />
-                  </div>
-                  
-                  <div className="flex flex-1 gap-3 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => setActivePreviewImage(member.image)}
-                      className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm transition-transform hover:scale-105 hover:shadow-md"
-                    >
-                      <Image src={member.image} alt={member.name} fill unoptimized className="object-cover" />
-                    </button>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-bold text-slate-900">{member.name}</p>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.18em] ${
-                            member.isActive
-                              ? "bg-emerald-500/10 text-emerald-700"
-                              : "bg-slate-500/10 text-slate-500"
-                          }`}
-                        >
-                          {member.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </div>
-                      <p className="text-sm text-primary">{member.role}</p>
-                      <p className="mt-2 text-sm text-slate-500">{member.bio}</p>
+                <div className={`flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 ${isCompactLayout ? "" : "pl-8 sm:pl-10"}`}>
+                  {!isCompactLayout ? (
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-primary transition-colors cursor-grab active:cursor-grabbing">
+                      <GripVertical className="h-5 w-5" />
                     </div>
+                  ) : null}
+                  
+                  <div className={`min-w-0 flex-1 ${isCompactLayout ? "space-y-3" : "flex gap-3"}`}>
+                    <div className={`min-w-0 ${isCompactLayout ? "flex items-start gap-3" : ""}`}>
+                      <button
+                        type="button"
+                        onClick={() => setActivePreviewImage(member.image)}
+                        className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm transition-transform hover:scale-105 hover:shadow-md"
+                      >
+                        <Image src={member.image} alt={member.name} fill unoptimized className="object-cover" />
+                      </button>
+                      <div className={`min-w-0 flex-1 ${isCompactLayout ? "w-full" : ""}`}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-base font-bold leading-snug text-slate-900">{member.name}</p>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.18em] ${
+                                member.isActive
+                                  ? "bg-emerald-500/10 text-emerald-700"
+                                  : "bg-slate-500/10 text-slate-500"
+                              }`}
+                            >
+                              {member.isActive ? "Active" : "Inactive"}
+                            </span>
+                          </div>
+                          {!isCompactLayout ? (
+                            <>
+                              <p className="text-sm text-primary">{member.role}</p>
+                              <p className="mt-2 text-sm text-slate-500">{member.bio}</p>
+                            </>
+                          ) : null}
+                        </div>
+                        {isCompactLayout ? (
+                          <AdminActionMenu
+                            items={[
+                              {
+                                label: member.isActive ? "Set Inactive" : "Set Active",
+                                icon: member.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />,
+                                onSelect: () => toggleMemberActive(member),
+                              },
+                              {
+                                label: editingId === member.id && isFormOpen ? "Close Edit" : "Edit",
+                                icon: <Pencil className="h-4 w-4" />,
+                                onSelect: () => handleStartEditMember(member),
+                              },
+                              {
+                                label: "Delete",
+                                icon: <Trash2 className="h-4 w-4" />,
+                                onSelect: () => handleDeleteMember(member.id),
+                                tone: "danger",
+                              },
+                            ]}
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                    </div>
+                    {isCompactLayout ? (
+                      <div className="w-full space-y-1">
+                        <p className="text-sm font-medium leading-5 text-primary break-words">
+                          {member.role}
+                        </p>
+                        <p className="text-sm leading-6 text-slate-500">
+                          {member.bio}
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
 
-                  <div className="flex flex-wrap gap-2 relative z-10" onPointerDownCapture={(e) => e.stopPropagation()}>
-                    <AdminButton
-                      type="button"
-                      variant={member.isActive ? "secondary" : "primary"}
-                      className="w-full sm:w-auto"
-                      onClick={() => {
-                        try {
-                          updateMember(member.id, { isActive: !member.isActive });
-                          setSuccess(
-                            member.isActive ? "Expert hidden from site." : "Expert made visible.",
-                          );
-                          setError(null);
-                        } catch (storageError) {
-                          setError(getStorageErrorMessage(storageError));
-                          setSuccess(null);
-                        }
-                      }}
-                    >
-                      {member.isActive ? (
-                        <>
-                          <EyeOff className="h-4 w-4 inline mr-1" />
-                          Set Inactive
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="h-4 w-4 inline mr-1" />
-                          Set Active
-                        </>
-                      )}
-                    </AdminButton>
-                    <AdminButton
-                      type="button"
-                      variant="secondary"
-                      className="w-full sm:w-auto"
-                      onClick={() => {
-                        if (editingId === member.id && isFormOpen) {
-                          // If clicking edit on the same member that is already being edited, close it
-                          resetExpertForm();
-                        } else {
-                          setEditingId(member.id);
-                          setIsFormOpen(true);
-                          setExpertForm({
-                            name: member.name,
-                            role: member.role,
-                            bio: member.bio,
-                            image: member.image,
-                            isActive: member.isActive,
-                          });
-                          setError(null);
-                          setSuccess(null);
-                          setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
-                        }
-                      }}
-                    >
-                      {editingId === member.id && isFormOpen ? "Close Edit" : "Edit"}
-                    </AdminButton>
-                    <AdminButton
-                      type="button"
-                      variant="danger"
-                      className="w-full sm:w-auto"
-                      onClick={() => {
-                        try {
-                          deleteMember(member.id);
-                          if (editingId === member.id) {
-                            resetExpertForm();
-                          }
-                          setSuccess("Expert deleted.");
-                          setError(null);
-                        } catch (storageError) {
-                          setError(getStorageErrorMessage(storageError));
-                          setSuccess(null);
-                        }
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4 inline mr-1" />
-                      Delete
-                    </AdminButton>
-                  </div>
+                  {!isCompactLayout ? (
+                    <div className="flex flex-wrap gap-2 relative z-10" onPointerDownCapture={(e) => e.stopPropagation()}>
+                      <AdminButton
+                        type="button"
+                        variant={member.isActive ? "secondary" : "primary"}
+                        className="w-full sm:w-auto"
+                        onClick={() => toggleMemberActive(member)}
+                      >
+                        {member.isActive ? (
+                          <>
+                            <EyeOff className="h-4 w-4 inline mr-1" />
+                            Set Inactive
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-4 w-4 inline mr-1" />
+                            Set Active
+                          </>
+                        )}
+                      </AdminButton>
+                      <AdminButton
+                        type="button"
+                        variant="secondary"
+                        className="w-full sm:w-auto"
+                        onClick={() => handleStartEditMember(member)}
+                      >
+                        {editingId === member.id && isFormOpen ? "Close Edit" : "Edit"}
+                      </AdminButton>
+                      <AdminButton
+                        type="button"
+                        variant="danger"
+                        className="w-full sm:w-auto"
+                        onClick={() => handleDeleteMember(member.id)}
+                      >
+                        <Trash2 className="h-4 w-4 inline mr-1" />
+                        Delete
+                      </AdminButton>
+                    </div>
+                  ) : null}
                 </div>
               </Reorder.Item>
             ))

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
   Contact,
@@ -36,8 +36,10 @@ const sidebarLinks = [
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const normalizedPathname = pathname?.replace(/\/+$/, "") || "/";
 
   useEffect(() => {
@@ -141,9 +143,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <ExternalLink className="w-4 h-4" />
               View Live Site
             </LinkNext>
-            <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-red-400 transition-all hover:bg-red-500/10 hover:text-red-300">
+            <button
+              type="button"
+              disabled={isSigningOut}
+              onClick={async () => {
+                setIsSigningOut(true);
+                try {
+                  await fetch("/api/admin/logout", { method: "POST" });
+                } finally {
+                  router.replace("/login");
+                  router.refresh();
+                }
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-red-400 transition-all hover:bg-red-500/10 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+            >
               <LogOut className="w-4 h-4" />
-              Sign Out
+              {isSigningOut ? "Signing Out..." : "Sign Out"}
             </button>
           </div>
         </div>

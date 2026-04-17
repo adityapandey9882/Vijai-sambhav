@@ -4,6 +4,7 @@ import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Eye, EyeOff, Pencil, Trash2, Upload, GripVertical } from "lucide-react";
 import { Reorder } from "framer-motion";
+import AdminActionMenu from "@/components/admin/AdminActionMenu";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import {
   AdminButton,
@@ -13,7 +14,9 @@ import {
 } from "@/components/admin/AdminCard";
 import AdminNotice from "@/components/admin/AdminNotice";
 import GalleryLightbox from "@/components/cms/GalleryLightbox";
+import { useCompactAdminLayout } from "@/hooks/useCompactAdminLayout";
 import { useGallery } from "@/hooks/useGallery";
+import { useLongPressActivation } from "@/hooks/useLongPressActivation";
 import type { GalleryImage } from "@/types/cms";
 import { fileToDataUrl, isImageFile } from "@/utils/imageUpload";
 import { getStorageErrorMessage } from "@/utils/localStorage";
@@ -35,6 +38,15 @@ export default function AdminGalleryPage() {
   const formRef = useRef<HTMLDivElement | null>(null);
 
   const gallery = useMemo(() => [...allGallery], [allGallery]);
+  const isCompactLayout = useCompactAdminLayout();
+  const {
+    activeId: armedImageId,
+    setActiveId: setArmedImageId,
+    bind: bindLongPress,
+  } = useLongPressActivation({
+    enabled: isCompactLayout,
+    durationMs: 3000,
+  });
 
   function resetForm() {
     setForm(emptyImageForm);
@@ -280,11 +292,18 @@ export default function AdminGalleryPage() {
                 <Reorder.Item 
                   key={item.id} 
                   value={item} 
-                  className="admin-record-card p-4 relative group cursor-grab active:cursor-grabbing bg-white shadow-sm hover:shadow-md transition-shadow"
+                  dragListener={!isCompactLayout || armedImageId === item.id}
+                  onDragEnd={() => setArmedImageId(null)}
+                  {...bindLongPress(item.id)}
+                  className={`admin-record-card p-4 relative group bg-white shadow-sm hover:shadow-md transition-shadow ${
+                    !isCompactLayout ? "cursor-grab active:cursor-grabbing" : ""
+                  } ${isCompactLayout && armedImageId === item.id ? "ring-2 ring-primary/20" : ""}`}
                 >
-                  <div className="absolute left-3 top-3 text-slate-300 group-hover:text-primary transition-colors cursor-grab active:cursor-grabbing z-10 bg-white/80 p-1 rounded-md backdrop-blur-sm">
-                    <GripVertical className="h-5 w-5" />
-                  </div>
+                  {!isCompactLayout ? (
+                    <div className="absolute left-3 top-3 text-slate-300 group-hover:text-primary transition-colors cursor-grab active:cursor-grabbing z-10 bg-white/80 p-1 rounded-md backdrop-blur-sm">
+                      <GripVertical className="h-5 w-5" />
+                    </div>
+                  ) : null}
                   
                   <div className="admin-image-frame mt-2" onPointerDownCapture={(event) => event.stopPropagation()}>
                     <button
@@ -296,7 +315,7 @@ export default function AdminGalleryPage() {
                     </button>
                   </div>
 
-                  <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 relative z-10" onPointerDownCapture={(e) => e.stopPropagation()}>
+                  <div className="mt-4 flex items-center justify-between gap-3 relative z-10" onPointerDownCapture={(e) => e.stopPropagation()}>
                     <span
                       className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.18em] ${
                         item.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-600"
@@ -305,32 +324,55 @@ export default function AdminGalleryPage() {
                       {item.isActive ? "active" : "inactive"}
                     </span>
 
-                    <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-                      <AdminButton
-                        type="button"
-                        variant={item.isActive ? "secondary" : "primary"}
-                        onClick={() => toggleImageStatus(item)}
-                      >
-                        {item.isActive ? <EyeOff className="h-4 w-4 inline mr-1" /> : <Eye className="h-4 w-4 inline mr-1" />}
-                        {item.isActive ? "Set Inactive" : "Set Active"}
-                      </AdminButton>
-                      <AdminButton
-                        type="button"
-                        variant="secondary"
-                        onClick={() => loadImageForEdit(item)}
-                      >
-                        <Pencil className="h-4 w-4 inline mr-1" />
-                        {editingId === item.id && isFormOpen ? "Close Edit" : "Edit"}
-                      </AdminButton>
-                      <AdminButton
-                        type="button"
-                        variant="danger"
-                        onClick={() => handleDelete(item.id)}
-                      >
-                        <Trash2 className="h-4 w-4 inline mr-1" />
-                        Delete
-                      </AdminButton>
-                    </div>
+                    {isCompactLayout ? (
+                      <AdminActionMenu
+                        items={[
+                          {
+                            label: item.isActive ? "Set Inactive" : "Set Active",
+                            icon: item.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />,
+                            onSelect: () => toggleImageStatus(item),
+                          },
+                          {
+                            label: editingId === item.id && isFormOpen ? "Close Edit" : "Edit",
+                            icon: <Pencil className="h-4 w-4" />,
+                            onSelect: () => loadImageForEdit(item),
+                          },
+                          {
+                            label: "Delete",
+                            icon: <Trash2 className="h-4 w-4" />,
+                            onSelect: () => handleDelete(item.id),
+                            tone: "danger",
+                          },
+                        ]}
+                      />
+                    ) : (
+                      <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                        <AdminButton
+                          type="button"
+                          variant={item.isActive ? "secondary" : "primary"}
+                          onClick={() => toggleImageStatus(item)}
+                        >
+                          {item.isActive ? <EyeOff className="h-4 w-4 inline mr-1" /> : <Eye className="h-4 w-4 inline mr-1" />}
+                          {item.isActive ? "Set Inactive" : "Set Active"}
+                        </AdminButton>
+                        <AdminButton
+                          type="button"
+                          variant="secondary"
+                          onClick={() => loadImageForEdit(item)}
+                        >
+                          <Pencil className="h-4 w-4 inline mr-1" />
+                          {editingId === item.id && isFormOpen ? "Close Edit" : "Edit"}
+                        </AdminButton>
+                        <AdminButton
+                          type="button"
+                          variant="danger"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4 inline mr-1" />
+                          Delete
+                        </AdminButton>
+                      </div>
+                    )}
                   </div>
                 </Reorder.Item>
               ))
