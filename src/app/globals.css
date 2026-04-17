@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1e3a8a; /* Deep blue, very trusted, stable */
+  --color-primary-dark: #1e3050;
+  --color-primary-light: #dbeafe;
+  --color-secondary: #ea580c; /* Vibrant orange for CTA */
+  --color-secondary-dark: #c2410c;
+  --color-secondary-light: #ffedd5;
+  --color-neutral-light: #f8fafc;
+  --color-neutral: #94a3b8;
+  --color-neutral-dark: #0f172a;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  :root {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --border: #e2e8f0;
+    --admin-shell: #f8fafc;
+    --admin-panel: rgba(255, 255, 255, 0.85);
+    --admin-panel-border: rgba(148, 163, 184, 0.15);
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    @apply antialiased;
+    font-family: var(--font-outfit), sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    scroll-behavior: smooth;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html.admin-scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.admin-scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+.text-gradient {
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+}
+
+.bg-gradient-premium {
+  background: linear-gradient(135deg, var(--color-primary) 0%, #172554 100%);
+}
+
+/* Glassmorphism Classes */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.glass-dark {
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Premium Shadows */
+.shadow-premium {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+}
+
+.shadow-premium-hover {
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+/* Micro-animations */
+.hover-lift {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+@layer components {
+  /* Buttons */
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-primary px-8 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark transition-all duration-300;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full bg-primary px-8 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark transition-all duration-300;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center rounded-full border-2 border-primary text-primary px-8 py-3 text-sm font-semibold hover:bg-primary hover:text-white transition-all duration-300;
+  }
+
+  /* Admin Base Elements */
+  .admin-shell-bg {
+    background:
+      radial-gradient(ellipse at top, rgba(30, 58, 138, 0.05), transparent 60%),
+      var(--admin-shell);
+  }
+
+  .admin-grid-overlay {
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(180deg, rgba(15, 23, 42, 0.8), transparent 100%);
+  }
+
+  .admin-record-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    border: 1px solid var(--admin-panel-border);
+    background: var(--admin-panel);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .admin-record-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(30, 58, 138, 0.2);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.08);
+  }
+
+  .admin-record-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 3px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--color-primary), var(--color-secondary));
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .admin-record-card:hover::before {
+    opacity: 1;
+  }
+
+  .admin-popover-surface {
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid var(--admin-panel-border);
+    background: var(--admin-panel);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  }
+
+  .admin-upload-zone {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 2px dashed rgba(148, 163, 184, 0.4);
+    background: rgba(248, 250, 252, 0.5);
+    transition: all 0.2s ease;
+  }
+
+  .admin-upload-zone:hover {
+    border-color: var(--color-primary);
+    background: rgba(219, 234, 254, 0.2);
+  }
+
+  .admin-image-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #ffffff;
+  }
+
+  .admin-hidden-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .admin-hidden-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes vertical-marquee {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(var(--marquee-dist));
+  }
+}
+
+.animate-vertical-marquee {
+  animation: vertical-marquee var(--marquee-duration, 20s) linear infinite;
+}

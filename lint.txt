@@ -1,0 +1,10 @@
+﻿
+> vijai@0.1.0 lint
+> eslint
+
+
+C:\Users\NXTGN\Desktop\vijai\src\components\Impact.tsx
+  31:29  warning  'i' is defined but never used  @typescript-eslint/no-unused-vars
+
+Γ£û 1 problem (0 errors, 1 warning)
+
